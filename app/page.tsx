@@ -3,9 +3,12 @@ import Link from 'next/link'
 import { createServerClient } from '@/lib/supabase/server'
 
 export default async function Home() {
+  const supabase = await createServerClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  const role = user?.app_metadata?.role as string | undefined
+
   let featuredProducts: any[] = []
   try {
-    const supabase = await createServerClient()
     const { data } = await supabase
       .from('listings').select('id,title,slug,base_price,thumbnail_url,stores(name)')
       .eq('status', 'active').order('sales_count', { ascending: false }).limit(4)
@@ -26,11 +29,22 @@ export default async function Home() {
             <Link href="/shop"       className="hover:text-[#C9A84C] transition-colors whitespace-nowrap">المتجر</Link>
             <Link href="/shop?type=service" className="hover:text-[#C9A84C] transition-colors whitespace-nowrap">الخدمات</Link>
             <Link href="/sell"       className="hover:text-[#C9A84C] transition-colors whitespace-nowrap">ابدأ البيع</Link>
+            {user && <Link href="/orders" className="hover:text-[#C9A84C] transition-colors whitespace-nowrap">طلباتي</Link>}
           </div>
-          <Link href="/login"
-            className="bg-white/5 border border-white/10 px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-[#C9A84C] hover:text-black hover:border-[#C9A84C] transition-all shrink-0 whitespace-nowrap">
-            دخول
-          </Link>
+          {user ? (
+            <Link href={role === 'seller' || role === 'admin' ? '/dashboard' : '/orders'}
+              className="flex items-center gap-2 bg-white/5 border border-white/10 px-4 py-2 rounded-full text-sm font-semibold hover:border-[#C9A84C]/40 transition-all shrink-0 whitespace-nowrap">
+              <span className="w-6 h-6 rounded-full bg-[#C9A84C]/20 text-[#C9A84C] flex items-center justify-center text-xs font-black">
+                {(user.email ?? '?').charAt(0).toUpperCase()}
+              </span>
+              <span className="hidden sm:inline max-w-[120px] truncate" dir="ltr">{user.email}</span>
+            </Link>
+          ) : (
+            <Link href="/login"
+              className="bg-white/5 border border-white/10 px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-[#C9A84C] hover:text-black hover:border-[#C9A84C] transition-all shrink-0 whitespace-nowrap">
+              دخول
+            </Link>
+          )}
         </div>
       </nav>
 
