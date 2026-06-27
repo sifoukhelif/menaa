@@ -14,9 +14,11 @@ export default async function ShopPage({
   const from = (currentPage - 1) * perPage
   const to   = from + perPage - 1
 
-  let products: any[] = [], count = 0
+  let products: any[] = [], count = 0, user: any = null
   try {
     const supabase = await createServerClient()
+    const { data: userData } = await supabase.auth.getUser()
+    user = userData.user
     const categoriesEmbed = cat ? 'categories!inner(slug)' : 'categories(slug)'
     let query = supabase.from('listings')
       .select(`id,title,slug,base_price,thumbnail_url,type,rating_avg,sales_count,stores(name),${categoriesEmbed}`, { count: 'exact' })
@@ -45,7 +47,11 @@ export default async function ShopPage({
             <div className="w-8 h-8 bg-[#C9A84C] rounded-lg flex items-center justify-center text-[#08080E] font-black text-sm">D</div>
             <span className="font-bold tracking-widest uppercase text-sm hidden sm:block">DEGITALE</span>
           </Link>
-          <Link href="/login" className="text-xs text-gray-400 hover:text-white transition-colors">دخول</Link>
+          {user ? (
+            <Link href="/orders" className="text-xs text-gray-400 hover:text-white transition-colors">طلباتي</Link>
+          ) : (
+            <Link href="/login" className="text-xs text-gray-400 hover:text-white transition-colors">دخول</Link>
+          )}
         </div>
       </nav>
 
